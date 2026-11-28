@@ -157,4 +157,32 @@ describe('RV worker authorization and lifecycle', () => {
     expect(session['scan:1']).toBeUndefined();
     expect(local).toEqual({});
   });
+
+  it('keeps settings after a browser restart and drops the session scan', async () => {
+    const saved = await command({
+      type: 'set-settings',
+      settings: { enabledCategoryIds: ['auto_renewal'], localModelEnabled: true },
+    });
+    expect(saved.ok).toBe(true);
+    expect(saved.settings.enabledCategoryIds).toEqual(['auto_renewal']);
+    expect(saved.settings.localModelEnabled).toBe(true);
+    await capture(1);
+    const scan = session['scan:1'] as { result: { findings: { quote: string }[] }; snapshot: { text: string } };
+    expect(scan.result.findings.length).toBeGreaterThan(0);
+    for (const finding of scan.result.findings) {
+      expect(scan.snapshot.text.includes(finding.quote)).toBe(true);
+    }
+    expect(JSON.stringify(local)).not.toContain(scan.snapshot.text);
+    for (const key of Object.keys(session)) delete session[key];
+    vi.resetModules();
+    await import('../../src/extension/background');
+    const again = await command({ type: 'bootstrap' });
+    expect(again.settings.enabledCategoryIds).toEqual(['auto_renewal']);
+    expect(again.settings.localModelEnabled).toBe(true);
+    expect(again.settings).toEqual(saved.settings);
+    const view = await command({ type: 'get-tab', tabId: 1 });
+    expect(view.view.scan).toBeNull();
+    expect(session['scan:1']).toBeUndefined();
+    expect(local.settings).toEqual(saved.settings);
+  });
 });

@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "eval:prepare": "vite-node scripts/prepare-gold.ts --",
-    "eval": "vite-node scripts/evaluate.ts --"
+    "eval": "vite-node scripts/evaluate.ts --",
+    "journey": "vite-node scripts/rules-journey.ts"
   },
   "dependencies": {
     "react": "^18.3.1",
